@@ -82,6 +82,20 @@ def get_entry(module: str, entry_id: int) -> dict[str, Any]:
     return entry
 
 
+@router.get("/{module}/by-no/{business_no}", response_model=dict)
+def get_entry_by_business_no(module: str, business_no: str) -> dict[str, Any]:
+    """按业务编号精确查询（回执模块即按回执编号）。
+
+    与列表的关键字检索并存，兼容已有客户端用回执编号读取确认结果与
+    所属租约轮次的调用方式；同号重复回执优先返回带原轮凭据的记录。
+    """
+    service = require_service(module)
+    entry = service.find_by_business_no(business_no)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"{service.ENTITY}编号 {business_no} 不存在")
+    return entry
+
+
 @router.post("/{module}", response_model=ActionResult)
 def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     service = require_service(module)

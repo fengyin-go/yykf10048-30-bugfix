@@ -44,6 +44,24 @@ class BaseModuleService:
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
+    def find_by_business_no(self, business_no: str) -> dict[str, Any] | None:
+        """按首个业务编号字段（回执编号/租约编号等）精确查询一条记录。
+
+        列表接口的关键字过滤保持原有包含匹配语义；该方法供「按回执编号
+        读取确认结果与轮次」这类已有客户端的精确查询使用。
+        """
+        if not self.LIST_FIELDS:
+            return None
+        field = self.LIST_FIELDS[0]
+        wanted = str(business_no or "").strip()
+        return next(
+            (
+                row for row in store.rows(self.MODULE)
+                if str(row.get(field, "")).strip() == wanted
+            ),
+            None,
+        )
+
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
         with store.edit(self.MODULE):
             return self._create_entry(values)
